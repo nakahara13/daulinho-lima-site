@@ -8,6 +8,7 @@ import {localBlog} from './local-blog.mjs';
 import {publisher} from './publish.mjs';
 import {createStaticServer} from './dev.mjs';
 import {blobStore} from './blog-store.mjs';
+import {school} from '../assets/config.js';
 
 const sample = {
   title:'Ensaio de sábado <script>alert(1)</script>', slug:'ensaio-de-sabado',
@@ -60,6 +61,18 @@ test('publicação local atualiza capas, página inicial, blog e recomendações
   const entry = list.find(post => post.slug === sample.slug);
   assert.match(entry.cover,/^\/assets\/blog-covers\/[a-f0-9]{64}\.png$/);
   assert.equal((await fetch(base+entry.cover)).headers.get('content-type'),'image/png');
+  const article = await (await fetch(base+entry.url)).text();
+  const sharingCover = new URL(entry.cover, school.siteUrl).href;
+  assert.ok(article.includes(`<meta property="og:image" content="${sharingCover}">`));
+  assert.ok(article.includes(`<meta name="twitter:image" content="${sharingCover}">`));
+  assert.ok(article.includes(`<img src="${entry.cover}"`));
+  assert.doesNotMatch(article, /<meta[^>]+content="data:/);
+  for (const path of ['/', '/blog/']) {
+    const html = await (await fetch(base+path)).text();
+    const siteCover = new URL('/assets/turma-daulinho-lima.png', school.siteUrl).href;
+    assert.ok(html.includes(`<meta property="og:image" content="${siteCover}">`));
+    assert.ok(html.includes(`<meta name="twitter:image" content="${siteCover}">`));
+  }
   assert.equal((await fetch(base+'/data/senha-local.txt')).status,404);
   assert.ok(list.some(post => post.slug === 'seus-primeiros-acordes'));
   assert.ok(!(await readFile(join(f.outDir,'assets/editor.js'),'utf8')).includes('api.github.com'));

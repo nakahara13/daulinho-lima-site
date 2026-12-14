@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {buildSite, parsePostHTML} from './build.mjs';
 import {createStaticServer} from './dev.mjs';
+import {school} from '../assets/config.js';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const inlineImage = 'data:image/png;base64,iVBORw0KGgo=';
@@ -40,6 +41,11 @@ test('build produces only static files and decodes metadata without losing the H
   assert.equal(posts[0].url, '/blog/primeiro-acorde.html');
   assert.equal(posts[0].cover, '/assets/cover.svg');
   assert.equal(posts[0].minutes, 3);
+  const articleHTML = await readFile(resolve(outDir, 'blog/primeiro-acorde.html'), 'utf8');
+  const sharingCover = new URL('/assets/cover.svg', school.siteUrl).href;
+  assert.ok(articleHTML.includes(`<meta property="og:image" content="${sharingCover}">`));
+  assert.ok(articleHTML.includes(`<meta name="twitter:image" content="${sharingCover}">`));
+  assert.match(articleHTML, /<meta name="twitter:card" content="summary_large_image">/);
   assert.deepEqual(JSON.parse(await readFile(resolve(outDir, 'assets/posts.json'), 'utf8')), posts);
   assert.match(await readFile(resolve(outDir, 'blog/primeiro-acorde.html'), 'utf8'), /O conteúdo continua sendo HTML\./);
   assert.match(await readFile(resolve(outDir, 'index.html'), 'utf8'), /href="\/blog\/primeiro-acorde\.html"/);
@@ -51,7 +57,8 @@ test('adding one HTML file updates home, index and recommendations sorted by dat
   await writeFile(resolve(root, 'blog/segundo-acorde.html'), article({slug: 'segundo-acorde', title: 'Um novo ritmo', date: '2026-11-07', cover: inlineImage}));
   const {outDir, posts} = await buildSite({root, quiet: true});
   assert.deepEqual(posts.map(post => post.slug), ['segundo-acorde', 'primeiro-acorde']);
-  assert.equal(posts[0].cover, inlineImage);
+  assert.match(posts[0].cover, /^\/assets\/blog-covers\/[a-f0-9]{64}\.png$/);
+  assert.deepEqual(await readFile(resolve(outDir, `.${posts[0].cover}`)), Buffer.from(inlineImage.split(',')[1], 'base64'));
   const home = await readFile(resolve(outDir, 'index.html'), 'utf8');
   assert.ok(home.indexOf('/blog/segundo-acorde.html') < home.indexOf('/blog/primeiro-acorde.html'));
   const blog = await readFile(resolve(outDir, 'blog/index.html'), 'utf8');
@@ -62,7 +69,24 @@ test('adding one HTML file updates home, index and recommendations sorted by dat
   const recommended = post.split('<!-- recommendations:start -->')[1].split('<!-- recommendations:end -->')[0];
   assert.match(recommended, /segundo-acorde\.html/);
   assert.doesNotMatch(recommended, /primeiro-acorde\.html/);
-  assert.match(await readFile(resolve(outDir, 'blog/segundo-acorde.html'), 'utf8'), /data:image\/png;base64,/);
+  const secondArticle = await readFile(resolve(outDir, 'blog/segundo-acorde.html'), 'utf8');
+  assert.match(secondArticle, /data:image\/png;base64,/);
+  assert.ok(secondArticle.includes(`<meta property="og:image" content="${new URL(posts[0].cover, school.siteUrl).href}">`));
+  assert.doesNotMatch(secondArticle, /<meta[^>]+content="data:/);
+});
+
+test('sharing keeps the article cover and replaces stale social images without duplicates', async t => {
+  const root = await fixture(t);
+  const image = 'https://images.example.test/capa.jpg?width=1200&amp;height=630';
+  await writeFile(resolve(root, 'blog/primeiro-acorde.html'), article({cover: image}).replace('</head>', `<meta content='https://example.test/antiga.jpg' name='twitter:image'><meta name="twitter:card" content="summary"></head>`));
+  const {outDir} = await buildSite({root, quiet: true});
+  const html = await readFile(resolve(outDir, 'blog/primeiro-acorde.html'), 'utf8');
+  assert.ok(html.includes(`<meta property="og:image" content="${image}">`));
+  assert.ok(html.includes(`<meta name="twitter:image" content="${image}">`));
+  for (const name of ['og:image', 'twitter:image', 'twitter:card']) {
+    assert.equal([...html.matchAll(new RegExp(`(?:name|property)="${name}"`, 'g'))].length, 1);
+  }
+  assert.doesNotMatch(html, /https:\/\/example\.test\/antiga\.jpg/);
 });
 
 test('bad slugs, filenames, dates and duplicate metadata fail clearly', () => {

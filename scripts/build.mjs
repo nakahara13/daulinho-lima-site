@@ -2,7 +2,8 @@ import {copyFile, lstat, mkdir, readdir, readFile, realpath, rm, writeFile} from
 import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {renderArticle} from '../assets/post-template.js';
+import {DEFAULT_COVER, renderArticle} from '../assets/post-template.js';
+import {school} from '../assets/config.js';
 import {blobConfigured, blobStore, validatePost} from './blog-store.mjs';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -18,16 +19,22 @@ function decodeEntities(value) {
   });
 }
 
+const metaTagPattern = /<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+function metaAttributes(tag) {
+  const attributes = new Map();
+  const pattern = /([^\s=/'">]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  for (const match of tag.slice(5, -1).matchAll(pattern)) {
+    attributes.set(match[1].toLowerCase(), decodeEntities(match[2] ?? match[3] ?? match[4] ?? ''));
+  }
+  return attributes;
+}
+
 /** Read the metadata emitted by the browser editor; the article itself stays unchanged. */
 export function parsePostHTML(html, filename) {
   const metadata = new Map();
-  const tags = html.match(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi) ?? [];
+  const tags = html.match(metaTagPattern) ?? [];
   for (const tag of tags) {
-    const attributes = new Map();
-    const pattern = /([^\s=/'">]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
-    for (const match of tag.slice(5, -1).matchAll(pattern)) {
-      attributes.set(match[1].toLowerCase(), decodeEntities(match[2] ?? match[3] ?? match[4] ?? ''));
-    }
+    const attributes = metaAttributes(tag);
     const name = (attributes.get('name') ?? attributes.get('property') ?? '').toLowerCase();
     if (!name) continue;
     if (metadata.has(name)) throw new Error(`${filename}: metadado duplicado: ${name}.`);
@@ -109,13 +116,37 @@ function replaceMarker(html, name, content) {
   return html.replace(new RegExp(`(<!-- ${name}:start -->)[\\s\\S]*?(<!-- ${name}:end -->)`), (_match, start, end) => `${start}${content}${end}`);
 }
 
+function sharingImage(html, cover) {
+  const image = escapeHTML(new URL(cover, school.siteUrl).href);
+  const tags = `<meta property="og:image" content="${image}">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${image}">`;
+  const withoutPrevious = html.replace(metaTagPattern, tag => {
+    const attributes = metaAttributes(tag);
+    const name = (attributes.get('name') ?? attributes.get('property') ?? '').toLowerCase();
+    return ['og:image', 'twitter:card', 'twitter:image'].includes(name) ? '' : tag;
+  });
+  return withoutPrevious.replace(/<\/head\s*>/i, `${tags}\n</head>`);
+}
+
+function extractCover(post, covers) {
+  if (!post.cover.startsWith('data:')) return;
+  const comma = post.cover.indexOf(',');
+  const type = post.cover.slice(0, comma);
+  const payload = post.cover.slice(comma + 1);
+  const data = /;base64$/i.test(type) ? Buffer.from(payload, 'base64') : Buffer.from(decodeURIComponent(payload));
+  const extension = type.split('/')[1].split(';')[0].toLowerCase().replace('svg+xml', 'svg');
+  const name = createHash('sha256').update(data).digest('hex') + '.' + extension;
+  covers.set(name, data);
+  post.cover = '/assets/blog-covers/' + name;
+}
+
 function renderPage(html, page, posts) {
+  const current = posts.find(post => page === `blog/${post.slug}.html`);
+  html = sharingImage(html, current?.cover ?? DEFAULT_COVER);
   if (page === 'index.html') return replaceMarker(html, 'posts', posts.slice(0, 6).map(renderPostCard).join('') || '<p class="empty">Novas histórias em breve. Volte para conferir.</p>');
   if (page === 'blog/index.html') {
     const cards = posts.map(post => `<div data-post-category="${escapeHTML(post.category)}" data-search="${escapeHTML(`${post.title} ${post.excerpt}`.toLocaleLowerCase('pt-BR'))}">${renderPostCard(post)}</div>`).join('');
     return replaceMarker(html, 'blog', `${cards}<p class="empty search-empty" hidden>Nenhum post encontrado. Tente outra palavra.</p>${posts.length ? '' : '<p class="empty">Em breve, novas histórias por aqui.</p>'}`);
   }
-  const current = posts.find(post => page === `blog/${post.slug}.html`);
   if (!current) return html;
   const recommendations = posts.filter(post => post.slug !== current.slug).sort((a, b) => Number(b.category === current.category) - Number(a.category === current.category)).slice(0, 3);
   return replaceMarker(html, 'recommendations', recommendations.map(renderPostCard).join(''));
@@ -136,6 +167,7 @@ export async function buildSite({root = projectRoot, outDir, quiet = false, stor
   if (!assetsInfo.isDirectory()) throw new Error('A pasta assets precisa ser um diretório comum.');
   const files = (await readdir(resolve(root, 'blog'), {withFileTypes: true})).filter(entry => entry.name !== 'index.html' && entry.name.endsWith('.html'));
   const posts = [];
+  const covers = new Map();
   const slugs = new Set();
   for (const entry of files) {
     if (!entry.isFile()) throw new Error(`blog/${entry.name}: esperado um arquivo HTML comum.`);
@@ -143,26 +175,19 @@ export async function buildSite({root = projectRoot, outDir, quiet = false, stor
     if (slugs.has(post.slug)) throw new Error(`Slug duplicado: ${post.slug}.`);
     slugs.add(post.slug);
     await validateCover(root, post, entry.name);
+    extractCover(post, covers);
     posts.push(post);
     pages.push(`blog/${entry.name}`);
   }
   const sourcePages = new Map(await Promise.all(pages.map(async page => [page, await readFile(resolve(root, page), 'utf8')])));
-  const covers = new Map();
   if (store) {
     const published = new Set();
     for await (const input of store.posts()) {
       const post = validatePost(input);
       if (published.has(post.slug)) throw new Error('Publicação duplicada: ' + post.slug);
       published.add(post.slug);
-      // Evita repetir a imagem em base64 em cada cartão e recomendação.
-      if (post.cover.startsWith('data:')) {
-        const [type, base64] = post.cover.split(',');
-        const data = Buffer.from(base64, 'base64');
-        const extension = type.split('/')[1].split(';')[0];
-        const name = createHash('sha256').update(data).digest('hex') + '.' + extension;
-        covers.set(name, data);
-        post.cover = '/assets/blog-covers/' + name;
-      }
+      // Publica a capa como arquivo para os cartões e robôs de compartilhamento.
+      extractCover(post, covers);
       const filename = post.slug + '.html';
       const page = 'blog/' + filename;
       const html = renderArticle(post);

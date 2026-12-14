@@ -4,7 +4,7 @@ export const arrow = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><p
 export const icons = {
   whatsapp: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3A12.9 12.9 0 0 0 4.8 22.4L3 29l6.8-1.8A13 13 0 1 0 16 3Zm0 23.6a10.5 10.5 0 0 1-5.4-1.5l-.4-.2-4 .9 1.1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.9-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-2-1.8-2.3-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.6-.5-.8-.5h-.7c-.2 0-.6.1-.8.4-.3.3-1.1 1-1.1 2.6s1.2 3 1.4 3.2c.1.2 2.2 3.4 5.3 4.7.7.3 1.3.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4Z"/></svg>',
 };
-export const DEFAULT_COVER = 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&w=1800&q=85';
+export const DEFAULT_COVER = '/assets/turma-daulinho-lima.png';
 export function safeImage(value) {
   const image = String(value ?? '').trim();
   if (/^https:\/\//i.test(image) || /^\/(?!\/)[a-zA-Z0-9/_.-]+$/.test(image) || /^data:image\/(?:jpeg|png|webp|gif|avif);base64,[a-zA-Z0-9+/=\s]+$/i.test(image)) return image;
@@ -43,6 +43,8 @@ export function pageShell(body, options = {}) {
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="${path.startsWith('/blog/') && path !== '/blog/' ? 'article' : 'website'}">
 <meta property="og:image" content="${esc(safeImage(cover))}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${esc(safeImage(cover))}">
 ${noindex ? '<meta name="robots" content="noindex,nofollow">' : ''}
 ${metadata}
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
