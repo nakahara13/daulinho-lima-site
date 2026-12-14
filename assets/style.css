@@ -654,45 +654,6 @@ nav > a[aria-current] {
   color: #777;
 }
 
-.course-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.course-list button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 100%;
-  padding: 20px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  font-weight: 600;
-  text-align: left;
-}
-
-.course-list button:hover,
-.course-list button:focus-visible {
-  border-color: var(--ink);
-}
-
-@media (max-width: 900px) {
-  .course-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .course-list {
-    grid-template-columns: 1fr;
-  }
-}
-
 .course-bottom {
   display: flex;
   justify-content: space-between;
