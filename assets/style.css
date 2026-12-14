@@ -564,13 +564,14 @@ nav > a[aria-current] {
 }
 
 .course-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 
 .course-card {
-  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   background: var(--paper);
   border: 1px solid #ddddd5;
@@ -584,6 +585,7 @@ nav > a[aria-current] {
 
 .course-image img {
   height: 100%;
+  object-position: var(--course-focus, center);
   transition: transform .5s,filter .5s;
 }
 
@@ -614,6 +616,9 @@ nav > a[aria-current] {
 }
 
 .course-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 24px 21px 0;
 }
 
@@ -622,6 +627,7 @@ nav > a[aria-current] {
 }
 
 .course-body > p {
+  flex: 1;
   font-size: 11px;
   line-height: 1.9;
   min-height: 86px;
@@ -648,30 +654,9 @@ nav > a[aria-current] {
   color: #777;
 }
 
-.more-courses summary {
-  display: flex;
-  width: fit-content;
-  margin: 28px auto 0;
-  cursor: pointer;
-  list-style: none;
-}
-
-.more-courses summary::-webkit-details-marker {
-  display: none;
-}
-
-.more-courses:not([open]) .show-less,
-.more-courses[open] .show-more {
-  display: none;
-}
-
-.more-courses[open] summary svg {
-  transform: rotate(180deg);
-}
-
 .course-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 24px 0 0;
   padding: 0;
@@ -803,7 +788,6 @@ nav > a[aria-current] {
 
 .post-image img {
   height: 100%;
-  filter: grayscale(1);
   transition: transform .45s;
 }
 
@@ -1335,7 +1319,6 @@ dialog > p {
 
 .article-cover img {
   height: 100%;
-  filter: grayscale(1);
   object-position: center 45%;
 }
 
@@ -1510,11 +1493,8 @@ textarea::placeholder {
   }
 
   .course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-  }
-
-  .course-card {
-    flex-basis: calc(50% - 16px);
   }
 
   .course-image {
@@ -1988,11 +1968,8 @@ textarea::placeholder {
   }
 
   .course-grid {
+    grid-template-columns: 1fr;
     gap: 20px;
-  }
-
-  .course-card {
-    flex-basis: 100%;
   }
 
   .course-image {
