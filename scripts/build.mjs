@@ -1,6 +1,9 @@
 import {copyFile, lstat, mkdir, readdir, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {renderArticle} from '../assets/post-template.js';
+import {blobConfigured, blobStore, validatePost} from './blog-store.mjs';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -118,8 +121,8 @@ function renderPage(html, page, posts) {
   return replaceMarker(html, 'recommendations', recommendations.map(renderPostCard).join(''));
 }
 
-/** Build a static Vercel directory. No server, database, secrets or package dependencies. */
-export async function buildSite({root = projectRoot, outDir, quiet = false} = {}) {
+/** Merge the original HTML with editor posts, without changing source files. */
+export async function buildSite({root = projectRoot, outDir, quiet = false, store = null} = {}) {
   root = resolve(root);
   outDir = resolve(outDir ?? resolve(root, 'public'));
   if (outDir === root || isInside(outDir, root) || ['assets', 'blog', 'scripts'].some(name => isInside(resolve(root, name), outDir))) throw new Error('A pasta de saída deve ser exclusiva e diferente das pastas de origem.');
@@ -143,8 +146,36 @@ export async function buildSite({root = projectRoot, outDir, quiet = false} = {}
     posts.push(post);
     pages.push(`blog/${entry.name}`);
   }
-  posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
   const sourcePages = new Map(await Promise.all(pages.map(async page => [page, await readFile(resolve(root, page), 'utf8')])));
+  const covers = new Map();
+  if (store) {
+    const published = new Set();
+    for await (const input of store.posts()) {
+      const post = validatePost(input);
+      if (published.has(post.slug)) throw new Error('Publicação duplicada: ' + post.slug);
+      published.add(post.slug);
+      // Evita repetir a imagem em base64 em cada cartão e recomendação.
+      if (post.cover.startsWith('data:')) {
+        const [type, base64] = post.cover.split(',');
+        const data = Buffer.from(base64, 'base64');
+        const extension = type.split('/')[1].split(';')[0];
+        const name = createHash('sha256').update(data).digest('hex') + '.' + extension;
+        covers.set(name, data);
+        post.cover = '/assets/blog-covers/' + name;
+      }
+      const filename = post.slug + '.html';
+      const page = 'blog/' + filename;
+      const html = renderArticle(post);
+      const metadata = parsePostHTML(html, filename);
+      const original = posts.findIndex(item => item.slug === post.slug);
+      if (original < 0) {
+        posts.push(metadata);
+        pages.push(page);
+      } else posts[original] = metadata;
+      sourcePages.set(page, html);
+    }
+  }
+  posts.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
   for (const [page, marker] of [['index.html', 'posts'], ['blog/index.html', 'blog']]) {
     if (!sourcePages.get(page).includes(`<!-- ${marker}:start -->`) || !sourcePages.get(page).includes(`<!-- ${marker}:end -->`)) {
       throw new Error(`${page}: mantenha os marcadores ${marker}:start e ${marker}:end para atualizar os posts automaticamente.`);
@@ -153,6 +184,11 @@ export async function buildSite({root = projectRoot, outDir, quiet = false} = {}
   await rm(outDir, {recursive: true, force: true});
   await mkdir(resolve(outDir, 'blog'), {recursive: true});
   await copyAssets(resolve(root, 'assets'), resolve(outDir, 'assets'));
+  if (covers.size) {
+    const directory = resolve(outDir, 'assets/blog-covers');
+    await mkdir(directory, {recursive:true});
+    for (const [name, data] of covers) await writeFile(resolve(directory, name), data);
+  }
   await Promise.all(pages.map(page => writeFile(resolve(outDir, page), renderPage(sourcePages.get(page), page, posts))));
   await writeFile(resolve(outDir, 'assets/posts.json'), `${JSON.stringify(posts, null, 2)}\n`);
   if (!quiet) console.log(`Site estático gerado em ${relative(root, outDir) || outDir}: ${posts.length} post(s) em HTML.`);
@@ -160,6 +196,11 @@ export async function buildSite({root = projectRoot, outDir, quiet = false} = {}
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  try { await buildSite(); }
+  try {
+    if ((process.env.BLOG_PASSWORD || process.env.BLOG_DEPLOY_HOOK) && !blobConfigured()) {
+      throw new Error('Conecte o Vercel Blob antes de publicar para preservar os posts.');
+    }
+    await buildSite({store:blobConfigured() ? blobStore : null});
+  }
   catch (error) { console.error(`Não foi possível gerar o site: ${error.message}`); process.exitCode = 1; }
 }

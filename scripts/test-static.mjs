@@ -109,7 +109,8 @@ test('local preview serves static routes and HEAD, and blocks traversal and hidd
   const root = await fixture(t);
   const {outDir} = await buildSite({root, quiet: true});
   await writeFile(resolve(root, 'secret.txt'), 'PRIVATE');
-  await symlink(resolve(root, 'secret.txt'), resolve(outDir, 'escape.txt'));
+  // Windows allows directory junctions without the symbolic-link privilege.
+  await symlink(root, resolve(outDir, 'escape'), process.platform === 'win32' ? 'junction' : 'dir');
   const server = createStaticServer({directory: outDir});
   t.after(() => new Promise(accept => server.close(accept)));
   await new Promise((accept, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', accept); });
@@ -126,14 +127,12 @@ test('local preview serves static routes and HEAD, and blocks traversal and hidd
   assert.equal((await fetchRaw(port, '/%2e%2e/secret.txt')).status, 403);
   assert.equal((await fetchRaw(port, '/assets/%2e%2e/%2e%2e/secret.txt')).status, 403);
   assert.equal((await fetchRaw(port, '/.env')).status, 403);
-  assert.equal((await fetchRaw(port, '/escape.txt')).status, 403);
+  assert.equal((await fetchRaw(port, '/escape/secret.txt')).status, 403);
   assert.equal((await fetchRaw(port, '/%E0%A4%A')).status, 400);
   assert.equal((await fetchRaw(port, '/', 'POST')).status, 405);
 });
 
-test('the real project contains independently readable posts and no runtime dependencies', async () => {
-  const packageJSON = JSON.parse(await readFile(resolve(projectRoot, 'package.json'), 'utf8'));
-  assert.equal(Object.keys(packageJSON.dependencies ?? {}).length, 0);
+test('the original posts remain independently readable without the publishing API', async () => {
   const filenames = (await readdir(resolve(projectRoot, 'blog'))).filter(name => name.endsWith('.html') && name !== 'index.html');
   assert.ok(filenames.length > 0, 'O blog precisa ter ao menos um post em HTML.');
   for (const filename of filenames) {

@@ -35,43 +35,6 @@ document.addEventListener('keydown', event => {
   }
 });
 
-// Contato e localização usam apenas as informações públicas de config.js.
-for (const field of ['address', 'city', 'hours', 'email']) {
-  $$('[data-school-' + field + ']').forEach(element => {
-    element.textContent = school[field];
-    if (field === 'email' && !school.demo) {
-      const link = document.createElement('a');
-      link.href = 'mailto:' + school.email;
-      link.textContent = school.email;
-      element.replaceChildren(link);
-    }
-  });
-}
-$$('[data-example-note]').forEach(element => element.hidden = !school.demo);
-if (!school.demo) {
-  const location = $('[data-location]');
-  const map = $('.map-art', location || document);
-  if (location && map) {
-    const query = encodeURIComponent(school.address + ', ' + school.city);
-    const frame = document.createElement('iframe');
-    frame.title = 'Localização da escola no mapa';
-    frame.loading = 'lazy';
-    frame.referrerPolicy = 'no-referrer-when-downgrade';
-    frame.src = 'https://maps.google.com/maps?q=' + query + '&output=embed';
-    map.replaceWith(frame);
-    const placeholder = $('.location-placeholder', location);
-    if (placeholder) {
-      const link = document.createElement('a');
-      link.href = 'https://www.google.com/maps/search/?api=1&query=' + query;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.setAttribute('aria-label', 'Abrir localização no Google Maps');
-      link.textContent = '↗';
-      placeholder.replaceWith(link);
-    }
-  }
-}
-
 const contactDialog = $('#contact-dialog');
 const contactLink = $('[data-contact-link]', contactDialog || document);
 const whatsapp = String(school.whatsapp).replace(/\D/g, '');
@@ -80,9 +43,9 @@ if (contactLink && /^\d{10,15}$/.test(whatsapp)) {
   contactLink.target = '_blank';
   contactLink.rel = 'noopener';
   contactLink.textContent = 'Abrir WhatsApp ↗';
-} else {
-  const description = $('[data-contact-description]');
-  if (description) description.textContent = 'O WhatsApp da escola ainda não foi informado. Consulte as informações de contato.';
+} else if (contactLink && school.phone) {
+  contactLink.href = 'tel:' + school.phone;
+  contactLink.textContent = 'Ligar para a escola ↗';
 }
 document.addEventListener('click', event => {
   const close = event.target.closest('[data-close]');

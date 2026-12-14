@@ -3,6 +3,9 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "public",
+  "functions": {
+    "api/publish.js": { "includeFiles": "blog/*.html", "maxDuration": 30 }
+  },
   "headers": [
     { "source": "/editor.html", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
   ]

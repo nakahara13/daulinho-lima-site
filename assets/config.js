@@ -1,9 +1,5 @@
-// Dados públicos da escola. Substitua os exemplos antes de divulgar o site.
+// Contatos usados pelos botões em todas as páginas.
 export const school = {
-  whatsapp: '', // País + DDD + número. Exemplo de formato: 5584999999999.
-  email: 'contato@exemplo.com.br',
-  address: 'Rua da Música, 123 — Centro',
-  city: 'Sua cidade — UF',
-  hours: 'Segunda a sexta, das 9h às 20h · Sábado, das 9h às 13h',
-  demo: true, // Mude para false depois de informar os contatos reais.
+  phone: '+5584988189807',
+  whatsapp: '', // Preencha com país, DDD e número quando confirmado.
 };

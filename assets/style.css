@@ -251,37 +251,10 @@ p {
   flex-shrink: 0;
 }
 
-.brand-symbol {
-  font-family: Georgia,serif;
-  font-size: 73px;
-  line-height: 1;
-  margin-right: 7px;
-}
-
-.wordmark > span:last-child {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 700;
-  font-size: 26px;
-  letter-spacing: -1.1px;
-}
-
-.wordmark > span > span {
-  display: block;
-  font-size: 30px;
-  padding-left: 22px;
-  margin-top: 2px;
-}
-
-.wordmark i {
-  display: block;
-  font-family: var(--body);
-  font-style: normal;
-  font-size: 6px;
-  letter-spacing: 2.4px;
-  margin-top: 9px;
-  margin-left: -18px;
-  line-height: 1;
+.wordmark img {
+  width: 190px;
+  height: auto;
+  mix-blend-mode: screen;
 }
 
 nav {
@@ -300,18 +273,39 @@ nav > a[aria-current] {
   color: #fff;
 }
 
-nav .nav-cta {
-  border-color: #ffffff60;
-  color: #fff;
+.enroll {
+  color: var(--ink);
+  background: #ffcf60;
+  box-shadow: 0 0 18px #ffbf4055;
+  white-space: nowrap;
+}
+
+.enroll:hover,
+.enroll:focus-visible {
+  background: #ffe19a;
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enroll {
+    animation: enrollment-glow 2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes enrollment-glow {
+  to { box-shadow: 0 0 10px #ffcf6077, 0 0 28px #ffb02080; }
+}
+
+.nav-row nav {
+  margin-left: auto;
+}
+
+.nav-row .enroll {
   padding: 12px 17px;
   min-height: 44px;
   gap: 22px;
-  margin-left: 12px;
-}
-
-nav .nav-cta:hover {
-  background: white;
-  color: #111;
+  margin-left: 34px;
 }
 
 .menu-toggle {
@@ -329,18 +323,19 @@ nav .nav-cta:hover {
 
 .hero-photo {
   position: absolute;
-  inset: 0 0 0 auto;
+  bottom: 0;
+  right: max(2vw, calc(50% - 620px));
   height: 100%;
-  width: 74%;
-  object-position: 64% 49%;
-  filter: grayscale(1) brightness(.75);
+  width: 48%;
+  object-fit: contain;
+  object-position: right bottom;
   z-index: -3;
 }
 
 .hero-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg,#101010 1%,#101010e8 22%,#10101085 49%,#10101000 80%),linear-gradient(0deg,#101010b3,transparent 35%);
+  background: linear-gradient(0deg,#101010ed,transparent 28%);
   z-index: -2;
 }
 
@@ -492,22 +487,13 @@ nav .nav-cta:hover {
   align-items: center;
 }
 
-.about-visual {
-  height: 530px;
-  position: relative;
-  padding: 0 25px 30px 0;
-}
-
 .about-visual > img {
-  height: 100%;
-  filter: grayscale(1);
-  object-position: 55% center;
+  height: auto;
 }
 
 .image-caption {
-  position: absolute;
-  bottom: 0;
-  right: 0;
+  position: relative;
+  margin-left: auto;
   background: var(--ink);
   color: white;
   padding: 28px 48px 29px 30px;
@@ -598,13 +584,12 @@ nav .nav-cta:hover {
 
 .course-image img {
   height: 100%;
-  filter: grayscale(1);
   transition: transform .5s,filter .5s;
 }
 
 .course-card:hover .course-image img {
   transform: scale(1.045);
-  filter: grayscale(1) brightness(1.1);
+  filter: brightness(1.1);
 }
 
 .course-number {
@@ -612,6 +597,7 @@ nav .nav-cta:hover {
   top: 13px;
   left: 16px;
   color: white;
+  text-shadow: 0 1px 4px #000;
   font-size: 11px;
   letter-spacing: 1px;
 }
@@ -642,35 +628,6 @@ nav .nav-cta:hover {
   margin: 14px 0 20px;
 }
 
-.course-details {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  color: #5e5e58;
-  font-size: 9px;
-  padding-bottom: 24px;
-}
-
-.course-details > span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.course-details svg {
-  width: 13px;
-  height: 13px;
-}
-
-.tiny-dot {
-  display: block;
-  width: 4px;
-  height: 4px;
-  background: #555;
-  border-radius: 50%;
-  margin: 0 5px;
-}
-
 .course-link {
   display: flex;
   align-items: center;
@@ -691,9 +648,64 @@ nav .nav-cta:hover {
   color: #777;
 }
 
-.demo-note {
-  font-size: 9px;
-  margin-top: 18px;
+.more-courses summary {
+  display: flex;
+  width: fit-content;
+  margin: 28px auto 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.more-courses summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-courses:not([open]) .show-less,
+.more-courses[open] .show-more {
+  display: none;
+}
+
+.more-courses[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.course-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-weight: 600;
+  text-align: left;
+}
+
+.course-list button:hover,
+.course-list button:focus-visible {
+  border-color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .course-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .course-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .course-bottom {
@@ -873,21 +885,20 @@ nav .nav-cta:hover {
 }
 
 .contact .button {
+  background: #087d42;
   margin-top: 24px;
   gap: 16px;
   font-size: 11px;
 }
 
+.contact .button:hover,
+.contact .button:focus-visible {
+  background: #056234;
+}
+
 .contact .button svg:first-child {
   width: 22px;
   height: 22px;
-}
-
-.demo-label {
-  display: block;
-  color: #77766f;
-  font-size: 9px;
-  margin-top: 11px;
 }
 
 .contact-info {
@@ -900,7 +911,7 @@ nav .nav-cta:hover {
 .contact-info > div {
   display: flex;
   gap: 14px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
   color: #6a6961;
 }
@@ -914,20 +925,19 @@ nav .nav-cta:hover {
 
 .contact-info b {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
   margin-bottom: 3px;
   font-weight: 650;
 }
 
-.email-row > span:first-child {
-  font-size: 22px;
-  width: 20px;
-  line-height: 1.2;
-  color: var(--ink);
+.contact-info a:hover,
+.location-caption small a:hover {
+  text-decoration: underline;
 }
 
 .location-card {
+  min-width: 0;
   border: 1px solid #d8d7cf;
   align-self: stretch;
   max-height: 575px;
@@ -937,108 +947,17 @@ nav .nav-cta:hover {
   flex-direction: column;
 }
 
-.map-art,
 .location-card iframe {
   width: 100%;
   height: 100%;
   min-height: 400px;
   flex: 1;
   border: 0;
-  filter: grayscale(1);
-}
-
-.map-art {
-  background-color: #deded7;
-  background-image: linear-gradient(90deg,transparent 94%,#cbcbc3 94%),linear-gradient(transparent 94%,#cbcbc3 94%);
-  background-size: 83px 83px;
-  position: relative;
-  overflow: hidden;
-}
-
-.map-road {
-  position: absolute;
-  display: block;
-  width: 150%;
-  height: 24px;
-  background: #f7f7f1;
-  border: 1px solid #cecec6;
-  left: -20%;
-}
-
-.r1 {
-  top: 25%;
-  transform: rotate(-27deg);
-  height: 38px;
-}
-
-.r2 {
-  top: 65%;
-  transform: rotate(30deg);
-}
-
-.r3 {
-  top: 50%;
-  transform: rotate(84deg);
-  height: 18px;
-}
-
-.r4 {
-  top: 48%;
-  transform: rotate(0deg);
-  height: 20px;
-}
-
-.r5 {
-  top: 70%;
-  transform: rotate(-27deg);
-  height: 32px;
-}
-
-.map-park {
-  position: absolute;
-  left: 14%;
-  top: 12%;
-  width: 21%;
-  height: 16%;
-  background: #c6c8bc;
-  transform: rotate(-27deg);
-}
-
-.map-marker {
-  position: absolute;
-  top: 43%;
-  left: 50%;
-  transform: translate(-50%,-50%);
-  width: 62px;
-  height: 62px;
-  background: var(--ink);
-  color: white;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  box-shadow: 0 0 0 11px #11111115,0 0 0 24px #11111108;
-}
-
-.map-marker svg {
-  width: 28px;
-  height: 28px;
-}
-
-.map-label {
-  position: absolute;
-  top: 56%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 9px;
-  letter-spacing: 2px;
-  font-weight: 650;
-  background: #f7f6f2;
-  padding: 6px 10px;
 }
 
 .location-caption {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 21px 23px;
@@ -1047,35 +966,29 @@ nav .nav-cta:hover {
 }
 
 .location-caption b {
-  font-size: 11px;
+  font-size: 13px;
   display: block;
   font-weight: 600;
 }
 
 .location-caption small {
   display: block;
-  font-size: 9px;
-  color: #777;
+  font-size: 11px;
+  color: #555;
   margin-top: 5px;
 }
 
 .location-caption > a {
   background: var(--ink);
   color: white;
-  padding: 10px;
-  display: grid;
-  place-items: center;
+  padding: 12px 15px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.location-placeholder {
-  font-size: 8px;
-  color: #777;
-  max-width: 70px;
-}
-
-.location-caption svg {
-  width: 20px;
-  height: 20px;
+.location-caption > a:hover {
+  background: #3c3c3c;
 }
 
 footer {
@@ -1144,9 +1057,8 @@ footer {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid #d4d3ca;
+  background: #25d366;
+  color: white;
   display: grid;
   place-items: center;
   box-shadow: 0 3px 17px #0002;
@@ -1159,7 +1071,9 @@ footer {
   height: 31px;
 }
 
-.whatsapp-float:hover {
+.whatsapp-float:hover,
+.whatsapp-float:focus-visible {
+  background: #128c49;
   transform: translateY(-3px);
 }
 
@@ -1576,9 +1490,6 @@ textarea::placeholder {
     margin-top: 90px;
   }
 
-  .hero-photo {
-    width: 70%;
-  }
 }
 
 @media (max-width: 1150px) {
@@ -1618,13 +1529,8 @@ textarea::placeholder {
     padding: 24px 25px 0;
   }
 
-  .course-details {
-    flex-direction: row;
-    gap: 20px;
-  }
-
   .hero h1 {
-    font-size: 100px;
+    font-size: min(8.6vw, 94px);
   }
 
   .hero {
@@ -1633,6 +1539,7 @@ textarea::placeholder {
 
   .hero-content {
     padding-top: 65px;
+    min-height: inherit;
   }
 
   .hero-bottom {
@@ -1649,10 +1556,6 @@ textarea::placeholder {
 
   .footer-main > div {
     gap: 16px;
-  }
-
-  .about-visual {
-    height: 535px;
   }
 
   h2 {
@@ -1673,25 +1576,12 @@ textarea::placeholder {
     height: 85px;
   }
 
-  .brand-symbol {
-    font-size: 60px;
-  }
-
-  .wordmark > span:last-child {
-    font-size: 22px;
-  }
-
-  .wordmark > span > span {
-    font-size: 25px;
-  }
-
-  .wordmark i {
-    font-size: 5px;
-    letter-spacing: 2px;
-    margin-top: 8px;
+  .wordmark img {
+    width: 150px;
   }
 
   .menu-toggle {
+    order: 1;
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -1737,23 +1627,23 @@ textarea::placeholder {
     font-size: 14px;
   }
 
-  nav .nav-cta {
-    margin: 0;
-    text-align: center;
-    justify-content: space-between;
+  .nav-row .enroll {
+    margin-left: auto;
+    padding: 10px 12px;
+    gap: 8px;
   }
 
   .hero h1 {
-    font-size: 100px;
+    font-size: 9vw;
   }
 
   .hero-photo {
-    width: 100%;
-    object-position: 67% center;
+    width: 55%;
+    right: -5%;
   }
 
   .hero-shade {
-    background: linear-gradient(90deg,#101010eb,#10101085 60%,#10101020),linear-gradient(0deg,#101010ba,transparent 65%);
+    background: linear-gradient(90deg,#111 25%,transparent 68%),linear-gradient(0deg,#101010ed,transparent 25%);
   }
 
   .hero {
@@ -1778,12 +1668,8 @@ textarea::placeholder {
   }
 
   .about-grid {
+    grid-template-columns: 1fr;
     gap: 40px;
-  }
-
-  .about-visual {
-    height: 480px;
-    padding-right: 15px;
   }
 
   .image-caption {
@@ -1826,6 +1712,7 @@ textarea::placeholder {
   }
 
   .contact-grid {
+    grid-template-columns: 1fr;
     gap: 35px;
   }
 
@@ -1842,21 +1729,12 @@ textarea::placeholder {
     min-height: 450px;
   }
 
-  .map-art,
   .location-card iframe {
     min-height: 370px;
   }
 
   .location-caption {
     padding: 17px;
-  }
-
-  .location-caption b {
-    font-size: 9px;
-  }
-
-  .location-placeholder {
-    display: none;
   }
 
   .blog-strip {
@@ -1922,6 +1800,14 @@ textarea::placeholder {
 }
 
 @media (max-width: 560px) {
+  .nav-row .wordmark img {
+    width: min(36vw, 150px);
+  }
+
+  .nav-row .enroll svg {
+    display: none;
+  }
+
   .container {
     width: calc(100% - 40px);
   }
@@ -1943,7 +1829,7 @@ textarea::placeholder {
   }
 
   .hero h1 {
-    font-size: 88px;
+    font-size: min(15vw, 74px);
     line-height: .98;
     letter-spacing: -1.5px;
     margin-top: 31px;
@@ -1960,12 +1846,12 @@ textarea::placeholder {
   }
 
   .hero-photo {
-    object-position: 62% center;
-    filter: grayscale(1) brightness(.65);
+    width: min(62%, 245px);
+    right: -8%;
   }
 
   .hero-shade {
-    background: linear-gradient(90deg,#101010b9,#10101040),linear-gradient(0deg,#101010b0,transparent);
+    background: linear-gradient(0deg,#101010ed,transparent 22%);
   }
 
   .hero-actions {
@@ -1993,7 +1879,9 @@ textarea::placeholder {
   }
 
   .hero-bottom {
-    margin-top: 36px;
+    position: absolute;
+    bottom: 0;
+    width: 100%;
     padding-bottom: 23px;
     font-size: 6px;
     letter-spacing: .8px;
@@ -2029,20 +1917,9 @@ textarea::placeholder {
     font-size: 25px;
   }
 
-  .about-grid {
-    grid-template-columns: 1fr;
-    gap: 39px;
-  }
-
-  .about-visual {
-    height: 370px;
-    padding-right: 17px;
-    padding-bottom: 25px;
-  }
-
   .image-caption {
-    width: 80%;
-    padding: 22px 25px;
+    width: 94%;
+    padding: 22px 18px;
   }
 
   .image-caption > span:first-child {
@@ -2050,7 +1927,7 @@ textarea::placeholder {
   }
 
   .image-caption em {
-    font-size: 27px;
+    font-size: clamp(21px, 6vw, 27px);
   }
 
   .image-caption .spark {
@@ -2136,11 +2013,6 @@ textarea::placeholder {
     margin-bottom: 23px;
   }
 
-  .course-details {
-    font-size: 9px;
-    gap: 18px;
-  }
-
   .course-link {
     font-size: 11px;
     padding: 18px 0;
@@ -2169,10 +2041,6 @@ textarea::placeholder {
   .course-bottom b {
     display: block;
     margin-top: 3px;
-  }
-
-  .demo-note {
-    font-size: 8px;
   }
 
   .music-statement {
@@ -2248,11 +2116,6 @@ textarea::placeholder {
     font-size: 8px;
   }
 
-  .contact-grid {
-    grid-template-columns: 1fr;
-    gap: 35px;
-  }
-
   .contact h2 {
     font-size: 53px;
   }
@@ -2266,31 +2129,18 @@ textarea::placeholder {
     margin-top: 30px;
   }
 
-  .contact-info > div {
-    font-size: 11px;
-  }
-
   .location-card {
     min-height: 380px;
-    max-height: 420px;
+    max-height: none;
     margin-top: 0;
   }
 
-  .map-art,
   .location-card iframe {
     min-height: 320px;
   }
 
   .location-caption {
-    padding: 20px;
-  }
-
-  .location-caption b {
-    font-size: 10px;
-  }
-
-  .location-caption small {
-    font-size: 9px;
+    padding: 15px;
   }
 
   .footer-main {

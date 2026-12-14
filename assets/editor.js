@@ -29,7 +29,8 @@ function message(element, text, error = false) {
 }
 function clearUpdate() {
   pendingUpdate = null;
-  publishButton.textContent = 'Publicar no GitHub ↗';
+  publishButton.textContent = 'Publicar ↗';
+  message(publishStatus, '');
 }
 function updatePath() {
   const slug = slugify(form.elements.slug.value || form.elements.title.value);
@@ -87,6 +88,14 @@ form.addEventListener('submit', event => {
 });
 document.querySelector('#close-preview').addEventListener('click', () => { previewSection.hidden = true; });
 coverPreview.addEventListener('error', () => { coverPreview.hidden = true; coverNote.textContent = 'Não foi possível carregar a capa. Confira a URL ou escolha outro arquivo.'; });
+function imageData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem de capa.'));
+    reader.readAsDataURL(file);
+  });
+}
 upload.addEventListener('change', async () => {
   const file = upload.files[0];
   if (!file) return;
@@ -95,7 +104,7 @@ upload.addEventListener('change', async () => {
   loadingCover = true;
   message(status, 'Preparando a imagem de capa…');
   try {
-    embeddedCover = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('Não foi possível ler a imagem. Escolha o arquivo novamente.')); reader.readAsDataURL(file); });
+    embeddedCover = await imageData(file);
     form.elements.cover.value = '';
     clearUpdate();
     updateCover();
@@ -113,89 +122,109 @@ document.querySelector('#download-post').addEventListener('click', () => {
     link.download = `${post.slug}.html`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    message(status, `HTML gerado: ${post.slug}.html. Coloque esse arquivo na pasta blog/ do projeto e envie para o GitHub para publicar.`);
+    message(status, `HTML gerado: ${post.slug}.html. Abra o arquivo neste editor para continuar depois.`);
   } catch (error) { message(status, error.message, true); }
+});
+const published = document.querySelector('#published-posts');
+const password = document.querySelector('#blog-password');
+const local = ['127.0.0.1','localhost'].includes(location.hostname);
+if (local) document.querySelector('#publish-help').textContent =
+  'Modo local. As alterações ficam neste computador. A senha de teste está em data/senha-local.txt.';
+
+async function listPublished() {
+  try {
+    const result = await fetch('/assets/posts.json', {cache:'no-store'});
+    if (!result.ok) throw new Error();
+    const posts = await result.json();
+    published.options.length = 1;
+    for (const entry of posts) published.add(new Option(entry.title, entry.slug));
+  } catch { published.options[0].text = 'Lista indisponível'; }
+}
+
+async function openArticle(html, label) {
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  const source = parsed.querySelector('#post-source');
+  if (!source) throw new Error('Este arquivo não foi criado pelo editor.');
+  const post = JSON.parse(source.textContent);
+  let cover = String(post.cover || '');
+  if (/^\/assets\/blog-covers\/[a-f0-9]{64}\.(jpeg|png|gif|webp|avif)$/.test(cover)) {
+    const response = await fetch(cover);
+    if (!response.ok) throw new Error('Não foi possível abrir a capa do artigo.');
+    const file = await response.blob();
+    cover = await imageData(file);
+  }
+  for (const field of ['title', 'excerpt', 'author', 'category', 'date', 'slug', 'content']) form.elements[field].value = String(post[field] ?? '');
+  embeddedCover = cover.startsWith('data:') ? cover : '';
+  form.elements.cover.value = embeddedCover ? '' : cover;
+  upload.value = '';
+  manualSlug = true;
+  clearUpdate();
+  updatePath();
+  updateCover();
+  showPreview(readPost(false));
+  message(status, 'Artigo aberto: ' + label + '. Mantenha o endereço para atualizar ou escolha outro para criar uma cópia.');
+}
+
+published.addEventListener('change', async () => {
+  const slug = published.value;
+  published.value = '';
+  if (!slug || (form.elements.content.value && !confirm('Substituir o texto em edição pelo artigo selecionado?'))) return;
+  published.disabled = true;
+  try {
+    const result = await fetch('/blog/' + encodeURIComponent(slug) + '.html', {cache:'no-store'});
+    if (!result.ok) throw new Error('Não foi possível abrir o artigo.');
+    await openArticle(await result.text(), slug);
+  } catch (error) { message(status, error.message, true); }
+  finally { published.disabled = false; }
 });
 document.querySelector('#import-post').addEventListener('change', async event => {
   const file = event.target.files[0];
   if (!file) return;
   try {
-    // A 3 MB cover appears in the page, social metadata, and editable source.
-    if (file.size > 16 * 1024 * 1024) throw new Error('Esse HTML é grande demais. Abra um arquivo de até 16 MB.');
-    const parsed = new DOMParser().parseFromString(await file.text(), 'text/html');
-    const source = parsed.querySelector('#post-source');
-    if (!source) throw new Error('Este arquivo não foi criado pelo editor. Copie o texto para criar uma nova versão.');
-    const post = JSON.parse(source.textContent);
-    for (const field of ['title', 'excerpt', 'author', 'category', 'date', 'slug', 'content']) form.elements[field].value = String(post[field] ?? '');
-    embeddedCover = String(post.cover || '').startsWith('data:') ? String(post.cover) : '';
-    form.elements.cover.value = embeddedCover ? '' : String(post.cover || '');
-    upload.value = '';
-    manualSlug = true;
-    clearUpdate();
-    updatePath();
-    updateCover();
-    const validated = readPost(false);
-    showPreview(validated);
-    message(status, `Post aberto: ${file.name}. Edite, baixe o novo HTML ou publique a atualização.`);
+    if (file.size > 16 * 1024 * 1024) throw new Error('Abra um arquivo de até 16 MB.');
+    await openArticle(await file.text(), file.name);
   } catch (error) { message(status, error.message, true); }
   finally { event.target.value = ''; }
 });
 
-function toBase64(text) {
-  const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
-  return btoa(binary);
-}
-async function githubRequest(url, token, options = {}) {
-  const response = await fetch(url, {
-    ...options, redirect:'error',
-    headers:{Accept:options.method ? 'application/vnd.github+json' : 'application/vnd.github.object+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2026-03-10', ...(options.body ? {'Content-Type':'application/json'} : {})},
-  });
-  if (response.status === 404 && !options.method) return null;
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    if (response.status === 401) throw new Error('O GitHub não aceitou o token. Confira o token e sua validade.');
-    if ([403, 404].includes(response.status)) throw new Error('Confira o repositório, a branch e o acesso do token. Ele precisa da permissão Contents: Read and write neste repositório.');
-    if (response.status === 409) throw new Error('O arquivo mudou no GitHub. Clique em publicar novamente para carregar a versão atual.');
-    throw new Error(`Não foi possível publicar no GitHub (${response.status}). Confira os dados e tente novamente.`);
-  }
-  return result;
-}
-publishForm.addEventListener('input', clearUpdate);
 publishForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (publishButton.disabled) return;
   try {
     const post = readPost();
-    if (!post || !publishForm.reportValidity()) return;
-    const repository = document.querySelector('#github-repository').value.trim();
-    const branch = document.querySelector('#github-branch').value.trim();
-    const token = document.querySelector('#github-token').value.trim();
-    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) throw new Error('Informe o repositório no formato usuario/repositorio.');
-    if (!branch || !token) throw new Error('Informe a branch e o token do GitHub.');
-    const html = renderArticle(post);
-    const key = `${repository}\n${branch}\n${html}`;
-    const path = `blog/${post.slug}.html`;
-    const endpoint = `https://api.github.com/repos/${repository.split('/').map(encodeURIComponent).join('/')}/contents/blog/${encodeURIComponent(post.slug)}.html`;
+    if (!post) return;
+    if (!local && location.protocol !== 'https:') throw new Error('Abra o editor por HTTPS para publicar.');
     publishButton.disabled = true;
-    message(publishStatus, `Verificando ${path} em ${repository}…`);
-    const existing = await githubRequest(`${endpoint}?ref=${encodeURIComponent(branch)}`, token);
-    if (existing && (!pendingUpdate || pendingUpdate.key !== key || pendingUpdate.sha !== existing.sha)) {
-      pendingUpdate = {key, sha:existing.sha};
-      publishButton.textContent = 'Substituir post existente ↗';
-      message(publishStatus, `Já existe ${path} na branch ${branch}. Confira os dados e clique em “Substituir post existente” para atualizar esse arquivo.`);
+    const body = JSON.stringify({password:password.value, post, revision:pendingUpdate});
+    if (new Blob([body]).size > 4450000) throw new Error('Reduza o tamanho da imagem de capa.');
+    message(publishStatus, 'Enviando o artigo…');
+    const result = await fetch('/api/publish', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body, redirect:'error', credentials:'omit',
+    });
+    const data = await result.json().catch(() => null);
+    clearUpdate();
+    if (result.status === 409 && data?.revision && JSON.stringify(readPost(false)) === JSON.stringify(post)) {
+      pendingUpdate = data.revision;
+      publishButton.textContent = 'Confirmar substituição ↗';
+      message(publishStatus, data.message, true);
       return;
     }
-    message(publishStatus, `Publicando ${path} em ${repository}…`);
-    await githubRequest(endpoint, token, {method:'PUT', body:JSON.stringify({message:`${existing ? 'Atualiza' : 'Publica'} post: ${post.title}`, content:toBase64(html), branch, ...(existing ? {sha:existing.sha} : {})})});
-    document.querySelector('#github-token').value = '';
-    clearUpdate();
-    message(publishStatus, `Post enviado para ${repository}, branch ${branch}. Aguarde o deploy da Vercel: o endereço será /blog/${post.slug}.html.`);
+    if (!result.ok || !data) throw new Error(data?.message || 'Não foi possível publicar. Verifique a configuração do editor.');
+    password.value = '';
+    message(publishStatus, data.message + ' ');
+    const link = document.createElement('a');
+    link.href = '/blog/' + post.slug + '.html';
+    link.textContent = 'Abrir artigo ↗';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    publishStatus.append(link);
+    if (local) await listPublished();
   } catch (error) {
     clearUpdate();
-    message(publishStatus, error instanceof TypeError ? 'Não foi possível conectar ao GitHub. Confira sua conexão e tente novamente.' : error.message, true);
+    message(publishStatus, error instanceof TypeError ? 'Falha de conexão. Baixe uma cópia e tente novamente.' : error.message, true);
   } finally { publishButton.disabled = false; }
 });
 
+listPublished();
 updatePath();
 updateCover();

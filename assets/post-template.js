@@ -22,7 +22,7 @@ export function paragraphs(content) {
   }).join('')).join('\n');
 }
 export function wordmark() {
-  return '<a class="wordmark" href="/" aria-label="Daulinho Lima, início"><span class="brand-symbol">𝄞</span><span>Daulinho<span>Lima<i>ESCOLA DE MÚSICA</i></span></span></a>';
+  return '<a class="wordmark" href="/" aria-label="Daulinho Lima, início"><img src="/assets/logo-daulinho-lima.jpg" alt="Daulinho Lima Escola de Música" width="824" height="327"></a>';
 }
 export function pageShell(body, options = {}) {
   const {
@@ -55,7 +55,7 @@ ${scripts}
 </head>
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
-<header class="site-header"><div class="container nav-row">${wordmark()}<button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Abrir menu"><span></span><span></span></button><nav id="navigation" aria-label="Menu principal"><a href="/#escola">A escola</a><a href="/#cursos">Nossos cursos</a><a href="/blog/" ${path.startsWith('/blog') ? 'aria-current="page"' : ''}>Blog</a><a href="/#contato">Contato</a><a class="button nav-cta" href="/#contato">Vem fazer música ${arrow}</a></nav></div></header>
+<header class="site-header"><div class="container nav-row">${wordmark()}<button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Abrir menu"><span></span><span></span></button><nav id="navigation" aria-label="Menu principal"><a href="/#escola">A escola</a><a href="/#cursos">Nossos cursos</a><a href="/blog/" ${path.startsWith('/blog') ? 'aria-current="page"' : ''}>Blog</a><a href="/#contato">Contato</a></nav><a class="button enroll" href="https://daulinholimamusicaeartes.com/matricula/cursos/index">Matricule-se ${arrow}</a></div></header>
 <main id="main">${body}</main>
 <footer><div class="container footer-main">${wordmark()}<p>Mais música na sua vida.<br>Mais você no mundo.</p><div><a href="/#escola">A escola</a><a href="/#cursos">Cursos</a><a href="/blog/">Blog</a><a href="/#contato">Contato</a></div><a class="back-top" href="#main" aria-label="Voltar ao topo">↑</a></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} Daulinho Lima. Feito para quem sente a música.</span></div></footer>
 <button class="whatsapp-float" data-contact aria-label="Conversar pelo WhatsApp">${icons.whatsapp}<span>Vamos conversar?</span></button>
