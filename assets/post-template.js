@@ -1,4 +1,5 @@
 // Shared by the browser editor and the static build. No framework or server required.
+import {school} from './config.js';
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
 export const arrow = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14" stroke="currentColor" stroke-width="1.5"/></svg>';
 export const icons = {
@@ -61,7 +62,7 @@ ${scripts}
 <main id="main">${body}</main>
 <footer><div class="container footer-main">${wordmark()}<p>Mais música na sua vida.<br>Mais você no mundo.</p><div><a href="/#escola">A escola</a><a href="/#cursos">Cursos</a><a href="/blog/">Blog</a><a href="/#contato">Contato</a></div><a class="back-top" href="#main" aria-label="Voltar ao topo">↑</a></div><div class="container footer-bottom"><span>© ${new Date().getFullYear()} Daulinho Lima. Feito para quem sente a música.</span></div></footer>
 <button class="whatsapp-float" data-contact aria-label="Conversar pelo WhatsApp">${icons.whatsapp}<span>Vamos conversar?</span></button>
-<dialog id="contact-dialog"><button class="dialog-close" data-close aria-label="Fechar">×</button><span class="eyebrow">VAMOS FAZER MÚSICA?</span><h2>Seu primeiro passo<br>começa aqui.</h2><p data-contact-description>Converse com a escola e encontre o melhor horário para você.</p><a class="button dark" href="/#contato" data-contact-link data-close>Ver informações de contato ${arrow}</a></dialog>
+<dialog id="contact-dialog"><button class="dialog-close" data-close aria-label="Fechar">×</button><span class="eyebrow">VAMOS FAZER MÚSICA?</span><h2>Seu primeiro passo<br>começa aqui.</h2><p data-contact-description>Converse com a escola e encontre o melhor horário para você.</p><a class="button dark" href="https://wa.me/${esc(school.whatsapp)}" target="_blank" rel="noopener noreferrer" data-contact-link data-close>Abrir WhatsApp ${arrow}</a></dialog>
 <div class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>`;
