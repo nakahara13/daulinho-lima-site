@@ -273,6 +273,23 @@ nav > a[aria-current] {
   color: #fff;
 }
 
+.nav-login {
+  min-height: 44px;
+  padding: 12px 17px;
+  color: var(--ink);
+  background: var(--paper);
+  border-color: #ffcf60;
+  white-space: nowrap;
+}
+
+.nav-login:hover,
+.nav-login:focus-visible {
+  color: var(--ink);
+  background: #ffcf60;
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
 .enroll {
   color: var(--ink);
   background: #ffcf60;
